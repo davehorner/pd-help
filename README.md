@@ -37,3 +37,16 @@ and ELSE contributors, and Cyclone's authors listed in its retained notice.
 Direct GitHub release assets are suitable for native/developer downloads. Browser
 fetches use the versioned GitHub Pages mirror for CORS, or a consumer's same-origin
 copy. Browser/native loaders must verify the pinned pack hash before extraction.
+
+## Immediate table of contents
+
+The release index includes an `entries` array with each help file's assigned
+stable `id`, object `name`, original `title`, `library`, and `path`. IDs are
+namespaced strings stored in catalog.json; they are not array positions and
+must be retained when an entry moves or its display name changes.
+
+The separately hash-pinned catalog.json adds categories and compact test/filter
+metadata. A runtime loads the index/catalog first to display the complete table
+of contents immediately, then downloads only the selected library pack when a
+help patch is opened. Neither a downstream build nor initial TOC display needs
+to stage/download the help patches, audio companions or full search payload.

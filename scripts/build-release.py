@@ -11,6 +11,10 @@ def build(version):
     provenance=json.loads((ROOT/'provenance.json').read_text())
     catalog=json.loads((ROOT/'catalog.json').read_text())
     metadata=json.loads((ROOT/'metadata/help-metadata.json').read_text())
+    by_id={e['id']:e for e in metadata['entries']}
+    for example in catalog:
+        example['name']=by_id[example['id']]['name']
+        example['library']={'pd-help-':'vanilla','else-help-':'else','cyclone-help-':'cyclone'}[next(prefix for prefix in ('pd-help-','else-help-','cyclone-help-') if example['id'].startswith(prefix))]
     vanilla_search=json.loads((ROOT/'metadata/vanilla-search.json').read_text())
     index=dict(schema_version=1,version=version,repository='https://github.com/davehorner/pd-help',packs={})
     ids=set()
@@ -51,6 +55,21 @@ def build(version):
             help_patches=len(examples),url=f'https://github.com/davehorner/pd-help/releases/download/{version}/{destination.name}',
             browser_url=f'https://davehorner.github.io/pd-help/{version}/{destination.name}')
         print(library,len(examples),'help patches;',destination.stat().st_size,'bytes')
+    # Stable IDs are assigned in the source catalog and are never positional.
+    # Keep them on rename/move; consumers use these IDs for links and saved state.
+    index['entries']=[{key:e[key] for key in ('id','name','title','library','path')} for e in catalog]
+    summary=[]
+    for e in metadata['entries']:
+        item={key:e.get(key) for key in ('source_sha256','id','name','filename','library','description','sound_behavior','sound_evidence','native_test','inventory','file_dependencies','interaction_tests','sound_tests','audition_tests')}
+        if item['file_dependencies']:item['file_dependencies']={**item['file_dependencies'],'files':[]}
+        item['native_test']={**item['native_test'],'diagnostics':[]}
+        item['sound_tests']={platform:{'sound_behavior':record.get('sound_behavior','unknown')} for platform,record in (item['sound_tests'] or {}).items()}
+        item['audition_tests']={platform:{key:record.get(key) for key in ('sound_behavior','status','console_message_count','console_error_count','elapsed_seconds','modified')} for platform,record in (item['audition_tests'] or {}).items()}
+        summary.append(item)
+    toc=dict(schema_version=1,version=version,examples=catalog,metadata=dict(schema_version=1,entries=summary,search={}))
+    data=(json.dumps(toc,ensure_ascii=True,separators=(',',':'))+'\n').encode()
+    (output/'catalog.json').write_bytes(data)
+    index['catalog']=dict(file='catalog.json',bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),url=f'https://github.com/davehorner/pd-help/releases/download/{version}/catalog.json',browser_url=f'https://davehorner.github.io/pd-help/{version}/catalog.json')
     (output/'index.json').write_text(json.dumps(index,indent=2)+'\n')
     (output/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in sorted(output.iterdir()) if p.name!='SHA256SUMS'))
     return index
