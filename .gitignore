@@ -1,0 +1,9 @@
+dist/
+.site/
+__pycache__/
+*.dcm
+*.dicom
+.env
+.env.*
+*.pfx
+*.p12
